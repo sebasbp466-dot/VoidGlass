@@ -4,6 +4,18 @@ plugins {
 }
 android {
     namespace = "com.voidglass.app"
+    signingConfigs {
+        create("void") {
+            storeFile = file("voidglass.p12")
+            storePassword = "android"
+            keyAlias = "voidglass"
+            keyPassword = "android"
+            storeType = "pkcs12"
+        }
+    }
+    buildTypes {
+        getByName("debug") { signingConfig = signingConfigs.getByName("void") }
+    }
     compileSdk = 37
     defaultConfig {
         applicationId = "com.voidglass.app"

@@ -225,6 +225,7 @@ fun permItems(ctx: Context, root: Boolean?): List<PermItem> = listOf(
         (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(ctx.packageName)),
     PermItem("files", "Acceso a todos los archivos", "All files access",
         "Guardar y cargar presets y fuentes", "Save and load presets and fonts", Environment.isExternalStorageManager()),
+    PermItem("secure", "Ajustes seguros", "Secure settings", "Cambiar animaciones y opciones del sistema", "Change animations and system options", ctx.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == PackageManager.PERMISSION_GRANTED),
 )
 
 fun openPerm(ctx: Context, id: String) {
