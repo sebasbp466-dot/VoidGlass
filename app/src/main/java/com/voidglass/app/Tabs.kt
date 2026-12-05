@@ -8,7 +8,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -58,34 +56,32 @@ fun HomeTab(tick: Int, onPerms: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val cs = MaterialTheme.colorScheme
-    val hap = LocalHapticFeedback.current
+    val glass = LocalGlass.current
     val items = remember(tick, app.root) { permItems(ctx, app.root) }
     val missing = items.count { !it.ok }
-    fun buzz() { if (app.haptics) hap.performHapticFeedback(HapticFeedbackType.LongPress) }
-    val brushes = mapOf(
-        "liquid" to Brush.linearGradient(listOf(cs.primary, cs.tertiary)),
-        "hyper" to Brush.linearGradient(listOf(cs.secondary, cs.primary)),
-        "minimal" to Brush.linearGradient(listOf(cs.surfaceVariant, cs.outline)),
-        "stock" to Brush.linearGradient(listOf(cs.inverseSurface, cs.surfaceVariant))
-    )
+    val info = remember(tick) { readSysInfo(ctx) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
-        Spacer(Modifier.height(8.dp))
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { BlackHole(Modifier.size(150.dp)) }
-        Tx(app.greeting(), 15, a = 0.6f, sp = 2f, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center)
-        Tx("VoidGlass", 40, FontWeight.Thin, sp = 4f, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center)
-        Tx(
-            "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}", 12, a = 0.5f, sp = 0.5f,
-            modifier = Modifier.fillMaxWidth(), align = TextAlign.Center
-        )
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(10.dp))
         Appear(0) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatChip("Root", app.root, Modifier.weight(1f))
-                StatChip("LSPosed", app.lsposed, Modifier.weight(1f))
-                StatChip(app.tr("Permisos", "Perms") + " ${items.size - missing}/${items.size}", missing == 0, Modifier.weight(1f), onPerms)
+            Column(
+                Modifier.fillMaxWidth().then(glass(40.dp)).padding(horizontal = 18.dp, vertical = 26.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                BlackHole(Modifier.size(170.dp))
+                Spacer(Modifier.height(6.dp))
+                Tx(app.greeting(), 14, a = 0.6f, sp = 3f)
+                Tx("VoidGlass", 42, FontWeight.Thin, sp = 4f)
+                Spacer(Modifier.height(4.dp))
+                Tx("${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}", 12, a = 0.5f, sp = 0.5f)
+                Spacer(Modifier.height(22.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatChip("Root", app.root, Modifier.weight(1f))
+                    StatChip("LSPosed", app.lsposed, Modifier.weight(1f))
+                    StatChip(app.tr("Permisos", "Perms") + " ${items.size - missing}/${items.size}", missing == 0, Modifier.weight(1f), onPerms)
+                }
             }
         }
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(18.dp))
         if (missing > 0 || app.root == false) {
             Appear(1) {
                 Column {
@@ -97,35 +93,32 @@ fun HomeTab(tick: Int, onPerms: () -> Unit) {
                             13, a = 0.7f
                         )
                     }
-                    Spacer(Modifier.height(22.dp))
+                    Spacer(Modifier.height(18.dp))
                 }
             }
         }
-        SectionLabel(app.tr("Accesos rápidos", "Quick access"))
-        listOf("glass", "clock", "statusbar", "anim").map { id -> OPTS.first { it.id == id } }.chunked(2).forEachIndexed { r, row ->
-            Appear(2 + r) {
-                Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    row.forEach { o ->
-                        QuickTile(
-                            app.tr(o.es, o.en), app.on(o.id),
-                            if (app.on(o.id)) app.tr("Activo", "On") else app.tr("Apagado", "Off"),
-                            o.cat, Modifier.weight(1f)
-                        ) { if (app.tryToggle(o, !app.on(o.id))) buzz() }
-                    }
-                }
+        SectionLabel(app.tr("Tu dispositivo", "Your device"))
+        Appear(2) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Ring(info.battery / 100f, "${info.battery}%", app.tr("Batería", "Battery"), "", Modifier.weight(1f))
+                Ring(info.ram, "%.0f%%".format(info.ram * 100), "RAM", info.ramText, Modifier.weight(1f))
+                Ring(info.storage, "%.0f%%".format(info.storage * 100), app.tr("Datos", "Storage"), info.storText, Modifier.weight(1f))
             }
         }
-        Spacer(Modifier.height(8.dp))
-        SectionLabel("Looks")
+        Spacer(Modifier.height(18.dp))
+        Appear(3) {
+            Column {
+                GCard {
+                    InfoRow(app.tr("Dispositivo", "Device"), "${Build.MANUFACTURER} ${Build.MODEL}")
+                    InfoRow("Android", "${Build.VERSION.RELEASE} · API ${Build.VERSION.SDK_INT}")
+                    InfoRow("ROM", Build.DISPLAY)
+                    InfoRow("Kernel", info.kernel)
+                    InfoRow(app.tr("Procesador", "Hardware"), Build.HARDWARE)
+                }
+                Spacer(Modifier.height(22.dp))
+            }
+        }
         Appear(4) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                LOOKS.forEach { l ->
-                    LookCard(l, app.lookActive(l), brushes.getValue(l.id)) { app.applyLook(l); buzz() }
-                }
-            }
-        }
-        Spacer(Modifier.height(30.dp))
-        Appear(5) {
             Column {
                 Pill(app.tr("Verificar de nuevo", "Check again"), Modifier.fillMaxWidth()) {
                     scope.launch {
@@ -134,7 +127,7 @@ fun HomeTab(tick: Int, onPerms: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                Pill(app.tr("Reiniciar System UI", "Restart System UI"), Modifier.fillMaxWidth()) {
+                Pill(app.tr("Reiniciar System UI", "Restart System UI"), Modifier.fillMaxWidth(), true) {
                     app.dialog = if (app.root == true) Dlg(
                         app.tr("La barra de estado y los paneles se reiniciarán unos segundos.", "The status bar and panels will restart for a few seconds."),
                         {
@@ -159,14 +152,14 @@ fun CustomizeTab(onOpen: (String) -> Unit) {
         CATS.chunked(2).forEachIndexed { r, row ->
             Appear(r) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    row.forEach { c -> CatCard(c, Modifier.weight(1f)) { onOpen(c.id) } }
+                    row.forEach { c -> CatCard2(c, Modifier.weight(1f)) { onOpen(c.id) } }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
         Spacer(Modifier.height(8.dp))
         Tx(
-            app.tr("Más opciones llegarán pronto.", "More options coming soon."), 12, a = 0.4f,
+            app.tr("Iremos añadiendo opciones poco a poco.", "We'll add options little by little."), 12, a = 0.4f,
             modifier = Modifier.fillMaxWidth(), align = TextAlign.Center
         )
         Spacer(Modifier.height(24.dp))
@@ -221,11 +214,19 @@ fun CategoryScreen(catId: String, onBack: () -> Unit) {
         Row(Modifier.padding(top = 12.dp)) { BackPill(onBack) }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Header(app.tr(cat.es, cat.en), app.tr(cat.dEs, cat.dEn))
-            Tx(
-                app.tr("Por ahora se guardan tus elecciones; aún no cambian el sistema real.", "For now your choices are saved; they don't change the real system yet."),
-                12, a = 0.45f, modifier = Modifier.padding(bottom = 16.dp)
-            )
-            list.forEachIndexed { i, o -> Appear(i) { Column { OptCard(o); Spacer(Modifier.height(14.dp)) } } }
+            if (list.isEmpty()) {
+                Appear(0) {
+                    EmptyState(
+                        catId,
+                        app.tr(
+                            "Aquí irán las opciones de ${cat.es.lowercase()}. Las añadiremos poco a poco.",
+                            "${cat.en} options will live here. We'll add them little by little."
+                        )
+                    )
+                }
+            } else {
+                list.forEachIndexed { i, o -> Appear(i) { Column { OptCard(o); Spacer(Modifier.height(14.dp)) } } }
+            }
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -284,6 +285,15 @@ fun AppearanceTab() {
         }
         Appear(2) {
             Column {
+                SectionLabel(app.tr("Fondo", "Background"))
+                GSegmented(listOf("Aurora", "Void", app.tr("Sólido", "Solid")), app.bgMode) {
+                    app.bgMode = it; app.save()
+                }
+                Spacer(Modifier.height(22.dp))
+            }
+        }
+        Appear(3) {
+            Column {
                 SectionLabel(app.tr("Cristal", "Glass"))
                 GCard {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -304,7 +314,7 @@ fun AppearanceTab() {
                 Spacer(Modifier.height(22.dp))
             }
         }
-        Appear(3) {
+        Appear(4) {
             Column {
                 SectionLabel(app.tr("Movimiento", "Motion"))
                 GCard {
@@ -326,7 +336,7 @@ fun AppearanceTab() {
                 }
                 Spacer(Modifier.height(14.dp))
                 Pill(app.tr("Restablecer apariencia", "Reset appearance"), Modifier.fillMaxWidth()) {
-                    app.blur = 4f; app.lens = 16f; app.tint = 0.5f; app.theme = 0; app.save()
+                    app.blur = 4f; app.lens = 16f; app.tint = 0.5f; app.theme = 0; app.bgMode = 0; app.save()
                 }
                 Spacer(Modifier.height(24.dp))
             }

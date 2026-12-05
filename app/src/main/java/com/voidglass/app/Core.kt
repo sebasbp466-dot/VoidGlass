@@ -94,62 +94,9 @@ val CATS = listOf(
     Cat("anim", "Animaciones", "Animations", "Velocidad y transiciones", "Speed and transitions"),
 )
 
-val OPTS = listOf(
-    Opt("glass", "sys", "Liquid glass", "Liquid glass",
-        "Cristal líquido en ajustes rápidos, notificaciones y volumen",
-        "Liquid glass on quick settings, notifications and volume",
-        conflicts = listOf("hyperos"), needsXposed = true),
-    Opt("hyperos", "sys", "Estilo HyperOS", "HyperOS style",
-        "Centro de control y ajustes al estilo HyperOS",
-        "HyperOS-style control center and settings",
-        conflicts = listOf("glass"), needsXposed = true),
-    Opt("glass_level", "sys", "Intensidad del cristal", "Glass intensity",
-        "Qué tan marcado se ve el efecto en el sistema",
-        "How strong the effect looks system-wide",
-        slider = true, min = 0f, max = 100f, def = 60f, needsXposed = true),
-    Opt("clock", "lock", "Reloj animado", "Animated clock",
-        "Dígitos que se transforman cada minuto (XMorph)",
-        "Digits that morph every minute (XMorph)",
-        conflicts = listOf("hyperclock"), needsXposed = true),
-    Opt("hyperclock", "lock", "Reloj estilo HyperOS", "HyperOS-style clock",
-        "Composición y tipografía de HyperOS",
-        "HyperOS composition and typography",
-        conflicts = listOf("clock"), needsXposed = true),
-    Opt("lock_glass", "lock", "Notificaciones con cristal", "Glass notifications",
-        "Tarjetas de la pantalla de bloqueo con liquid glass",
-        "Lockscreen cards with liquid glass", needsXposed = true),
-    Opt("statusbar", "status", "Estilo personalizado", "Custom style",
-        "Iconos y espaciado propios", "Custom icons and spacing", needsXposed = true),
-    Opt("sb_center", "status", "Reloj centrado", "Centered clock",
-        "Mueve el reloj al centro", "Moves the clock to the center", needsXposed = true),
-    Opt("sb_battery", "status", "Porcentaje de batería", "Battery percentage",
-        "Muestra el porcentaje junto al icono", "Shows the percentage next to the icon", needsXposed = true),
-    Opt("icons", "icons", "Paquete de iconos", "Icon pack",
-        "Iconos del sistema y del launcher", "System and launcher icons", needsXposed = true),
-    Opt("icon_round", "icons", "Redondeo", "Roundness",
-        "Forma de los iconos, de cuadrado a círculo", "Icon shape from square to circle",
-        slider = true, min = 0f, max = 100f, def = 50f, needsXposed = true),
-    Opt("fonts", "fonts", "Fuente del sistema", "System font",
-        "Cambia la tipografía de todo el sistema", "Changes the typeface system-wide"),
-    Opt("font_scale", "fonts", "Tamaño del texto", "Text size",
-        "Escala del texto del sistema", "System text scale",
-        slider = true, min = 0.8f, max = 1.4f, def = 1f),
-    Opt("anim", "anim", "Animaciones propias", "Custom animations",
-        "Transiciones del sistema más fluidas", "Smoother system transitions"),
-    Opt("anim_speed", "anim", "Velocidad", "Speed",
-        "Multiplicador de velocidad de animación", "Animation speed multiplier",
-        slider = true, min = 0.25f, max = 2f, def = 1f),
-)
+val OPTS = listOf<Opt>()
 
-val LOOKS = listOf(
-    Look("liquid", "Liquid", "Liquid", "Cristal en todo", "Glass everywhere",
-        listOf("glass", "clock", "lock_glass", "anim")),
-    Look("hyper", "HyperOS", "HyperOS", "Estilo Xiaomi", "Xiaomi style",
-        listOf("hyperos", "hyperclock", "statusbar", "anim")),
-    Look("minimal", "Minimal", "Minimal", "Limpio y rápido", "Clean and fast",
-        listOf("statusbar", "sb_center", "anim")),
-    Look("stock", "Original", "Stock", "Sin cambios", "No changes", emptyList()),
-)
+val LOOKS = listOf<Look>()
 
 typealias G = (Dp) -> Modifier
 
@@ -163,6 +110,7 @@ class AppState(val prefs: SharedPreferences) {
     var tint by mutableStateOf(prefs.getFloat("tint", 0.5f))
     var haptics by mutableStateOf(prefs.getBoolean("haptics", true))
     var animBg by mutableStateOf(prefs.getBoolean("animBg", true))
+    var bgMode by mutableStateOf(prefs.getInt("bgMode", 0))
     var onboarded by mutableStateOf(prefs.getBoolean("onboarded", false))
     var root by mutableStateOf<Boolean?>(null)
     var lsposed by mutableStateOf<Boolean?>(null)
@@ -181,7 +129,7 @@ class AppState(val prefs: SharedPreferences) {
         val e = prefs.edit()
             .putInt("lang", langIdx).putInt("theme", theme)
             .putFloat("blur", blur).putFloat("lens", lens).putFloat("tint", tint)
-            .putBoolean("haptics", haptics).putBoolean("animBg", animBg).putBoolean("onboarded", onboarded)
+            .putBoolean("haptics", haptics).putInt("bgMode", bgMode).putBoolean("animBg", animBg).putBoolean("onboarded", onboarded)
         opts.forEach { (k, v) -> e.putBoolean("opt_$k", v) }
         vals.forEach { (k, v) -> e.putFloat("val_$k", v) }
         e.apply()

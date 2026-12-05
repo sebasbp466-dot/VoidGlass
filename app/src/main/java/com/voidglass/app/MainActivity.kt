@@ -161,7 +161,7 @@ fun AppRoot(tick: Int) {
 
     Box(Modifier.fillMaxSize().background(cs.background)) {
         Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
-            VoidBackground(d, Modifier.fillMaxSize())
+            AppBackground(d, Modifier.fillMaxSize())
         }
 
         CompositionLocalProvider(LocalGlass provides glass, LocalBackdrop provides backdrop) {
