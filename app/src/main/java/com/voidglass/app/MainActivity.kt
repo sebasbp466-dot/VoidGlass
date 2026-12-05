@@ -32,14 +32,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -49,16 +45,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -105,7 +98,10 @@ fun VoidApp(app: AppState, tick: Int) {
 }
 
 @Composable
-fun HomeShell(tick: Int, tab: Int, onTab: (Int) -> Unit, onPerms: () -> Unit, onCredits: () -> Unit, onReplay: () -> Unit) {
+fun HomeShell(
+    tick: Int, tab: Int, onTab: (Int) -> Unit, onPerms: () -> Unit,
+    onCredits: () -> Unit, onReplay: () -> Unit, onOpenCat: (String) -> Unit
+) {
     val app = LocalApp.current
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
@@ -120,14 +116,14 @@ fun HomeShell(tick: Int, tab: Int, onTab: (Int) -> Unit, onPerms: () -> Unit, on
             ) { t ->
                 when (t) {
                     0 -> HomeTab(tick, onPerms)
-                    1 -> StyleTab()
-                    2 -> ModulesTab()
+                    1 -> CustomizeTab(onOpenCat)
+                    2 -> AppearanceTab()
                     else -> SettingsTab(tick, onPerms, onCredits, onReplay)
                 }
             }
         }
         GTabs(
-            listOf(app.tr("Inicio", "Home"), app.tr("Estilo", "Style"), app.tr("Módulos", "Modules"), app.tr("Ajustes", "Settings")),
+            listOf(app.tr("Inicio", "Home"), app.tr("Personalizar", "Customize"), app.tr("Apariencia", "Look"), app.tr("Ajustes", "Settings")),
             tab, onTab
         )
     }
@@ -136,64 +132,36 @@ fun HomeShell(tick: Int, tab: Int, onTab: (Int) -> Unit, onPerms: () -> Unit, on
 @Composable
 fun AppRoot(tick: Int) {
     val app = LocalApp.current
-    val dark = LocalDark.current
     val cs = MaterialTheme.colorScheme
     val backdrop = rememberLayerBackdrop()
     var screen by remember { mutableStateOf(if (app.onboarded) "home" else "welcome") }
     var tab by remember { mutableStateOf(0) }
 
     LaunchedEffect(tick, screen) {
-        if (screen == "home" || screen == "perms" || screen == "perms_onb") {
+        if (screen == "home" || screen == "perms" || screen == "perms_onb" || screen.startsWith("cat:")) {
             app.root = checkRoot()
             app.lsposed = if (app.root == true) checkLsposed() else false
         }
     }
-    BackHandler(enabled = app.showLangs || app.dialog != null || screen == "perms" || screen == "credits") {
+    BackHandler(
+        enabled = app.showLangs || app.dialog != null || screen == "perms" || screen == "credits" || screen.startsWith("cat:")
+    ) {
         if (app.showLangs) app.showLangs = false
         else if (app.dialog != null) app.dialog = null
         else screen = "home"
     }
 
-    val t = rememberInfiniteTransition(label = "bg")
-    val d = t.animateFloat(0f, 1f, infiniteRepeatable(tween(16000, easing = LinearEasing), RepeatMode.Reverse), label = "d")
+    val d: State<Float> = if (app.animBg) {
+        val t = rememberInfiniteTransition(label = "bg")
+        t.animateFloat(0f, 1f, infiniteRepeatable(tween(24000, easing = LinearEasing), RepeatMode.Reverse), label = "d")
+    } else {
+        remember { mutableStateOf(0.5f) }
+    }
     val glass = rememberKyantGlass(backdrop)
 
     Box(Modifier.fillMaxSize().background(cs.background)) {
         Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.linearGradient(
-                        listOf(
-                            cs.primaryContainer.copy(alpha = if (dark) 0.40f else 0.70f),
-                            Color.Transparent,
-                            cs.tertiaryContainer.copy(alpha = if (dark) 0.40f else 0.70f)
-                        )
-                    )
-                )
-            )
-            Box(
-                Modifier.align(Alignment.TopStart).offset(x = 24.dp, y = 110.dp).size(170.dp)
-                    .graphicsLayer { translationX = d.value * 150.dp.toPx(); translationY = d.value * 70.dp.toPx() }
-                    .background(cs.primary.copy(alpha = 0.85f), CircleShape)
-            )
-            Box(
-                Modifier.align(Alignment.CenterEnd).offset(x = 40.dp, y = 60.dp).size(width = 210.dp, height = 130.dp)
-                    .graphicsLayer {
-                        translationX = -d.value * 120.dp.toPx(); translationY = -d.value * 80.dp.toPx()
-                        rotationZ = -18f + 36f * d.value
-                    }
-                    .background(cs.tertiary.copy(alpha = 0.8f), RoundedCornerShape(44.dp))
-            )
-            Box(
-                Modifier.align(Alignment.BottomStart).offset(x = 60.dp, y = (-90).dp).size(130.dp)
-                    .graphicsLayer { translationX = d.value * 170.dp.toPx(); translationY = -d.value * 90.dp.toPx() }
-                    .background(cs.secondary.copy(alpha = 0.8f), CircleShape)
-            )
-            Box(
-                Modifier.align(Alignment.TopEnd).offset(x = (-30).dp, y = 40.dp).size(90.dp)
-                    .graphicsLayer { translationY = d.value * 220.dp.toPx() }
-                    .background(cs.inversePrimary.copy(alpha = 0.7f), CircleShape)
-            )
+            VoidBackground(d, Modifier.fillMaxSize())
         }
 
         CompositionLocalProvider(LocalGlass provides glass, LocalBackdrop provides backdrop) {
@@ -206,15 +174,17 @@ fun AppRoot(tick: Int) {
                     },
                     label = "screen"
                 ) { s ->
-                    when (s) {
-                        "welcome" -> Welcome({ app.showLangs = true }) { screen = "perms_onb" }
-                        "perms_onb" -> PermissionsScreen(tick, true) { screen = "credits_onb" }
-                        "credits_onb" -> Credits(true) { app.onboarded = true; app.save(); screen = "home" }
-                        "perms" -> PermissionsScreen(tick, false) { screen = "home" }
-                        "credits" -> Credits(false) { screen = "home" }
+                    when {
+                        s == "welcome" -> Welcome({ app.showLangs = true }) { screen = "perms_onb" }
+                        s == "perms_onb" -> PermissionsScreen(tick, true) { screen = "credits_onb" }
+                        s == "credits_onb" -> Credits(true) { app.onboarded = true; app.save(); screen = "home" }
+                        s == "perms" -> PermissionsScreen(tick, false) { screen = "home" }
+                        s == "credits" -> Credits(false) { screen = "home" }
+                        s.startsWith("cat:") -> CategoryScreen(s.removePrefix("cat:")) { screen = "home" }
                         else -> HomeShell(
                             tick, tab, { tab = it }, { screen = "perms" }, { screen = "credits" },
-                            { app.onboarded = false; app.save(); screen = "welcome" }
+                            { app.onboarded = false; app.save(); screen = "welcome" },
+                            { screen = "cat:$it" }
                         )
                     }
                 }

@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.util.Calendar
 
 data class Lang(val code: String, val name: String, val hello: String, val cont: String)
 
@@ -72,43 +73,82 @@ val LANGS = listOf(
     Lang("pl", "Polski", "Cześć", "Dalej"),
 )
 
-data class Mod(
-    val id: String, val group: String, val es: String, val en: String,
-    val dEs: String, val dEn: String, val conflicts: List<String>,
-    val needsRoot: Boolean, val needsXposed: Boolean
+data class Cat(val id: String, val es: String, val en: String, val dEs: String, val dEn: String)
+
+data class Opt(
+    val id: String, val cat: String, val es: String, val en: String,
+    val dEs: String, val dEn: String,
+    val slider: Boolean = false, val min: Float = 0f, val max: Float = 1f, val def: Float = 0.5f,
+    val conflicts: List<String> = emptyList(),
+    val needsRoot: Boolean = true, val needsXposed: Boolean = false
 )
 
-val MODS = listOf(
-    Mod("glass", "sys", "Liquid glass del sistema", "System liquid glass",
-        "Cristal líquido en ajustes rápidos, notificaciones, volumen y bloqueo",
-        "Liquid glass on quick settings, notifications, volume and lockscreen", listOf("hyperos"), true, true),
-    Mod("hyperos", "sys", "Estilo HyperOS", "HyperOS style",
-        "Centro de control, notificaciones y ajustes al estilo HyperOS",
-        "HyperOS-style control center, notifications and settings", listOf("glass"), true, true),
-    Mod("clock", "lock", "Reloj animado (XMorph)", "Animated clock (XMorph)",
-        "Relojes que se transforman cada minuto en la pantalla de bloqueo",
-        "Clocks that morph every minute on the lockscreen", listOf("hyperclock"), true, true),
-    Mod("hyperclock", "lock", "Reloj estilo HyperOS", "HyperOS-style clock",
-        "Reloj de bloqueo con la composición de HyperOS",
-        "Lockscreen clock with HyperOS composition", listOf("clock"), true, true),
-    Mod("statusbar", "ui", "Barra de estado", "Status bar",
-        "Iconos, reloj y batería personalizables",
-        "Customizable icons, clock and battery", listOf(), true, true),
-    Mod("icons", "ui", "Paquetes de iconos", "Icon packs",
-        "Iconos del sistema y del launcher",
-        "System and launcher icons", listOf(), true, true),
-    Mod("anim", "ui", "Animaciones", "Animations",
-        "Velocidad y transiciones del sistema",
-        "System speed and transitions", listOf(), true, false),
-    Mod("fonts", "ui", "Fuentes", "Fonts",
-        "Cambia la tipografía del sistema",
-        "Change the system typeface", listOf(), true, false),
+data class Look(val id: String, val es: String, val en: String, val dEs: String, val dEn: String, val on: List<String>)
+
+val CATS = listOf(
+    Cat("sys", "Sistema", "System", "Cristal y estilo global", "Global glass and style"),
+    Cat("lock", "Bloqueo", "Lock screen", "Reloj y notificaciones", "Clock and notifications"),
+    Cat("status", "Barra de estado", "Status bar", "Reloj, batería y más", "Clock, battery and more"),
+    Cat("icons", "Iconos", "Icons", "Formas y paquetes", "Shapes and packs"),
+    Cat("fonts", "Fuentes", "Fonts", "Tipografía del sistema", "System typography"),
+    Cat("anim", "Animaciones", "Animations", "Velocidad y transiciones", "Speed and transitions"),
 )
 
-val GROUPS = listOf(
-    Triple("sys", "Sistema", "System"),
-    Triple("lock", "Pantalla de bloqueo", "Lock screen"),
-    Triple("ui", "Interfaz", "Interface"),
+val OPTS = listOf(
+    Opt("glass", "sys", "Liquid glass", "Liquid glass",
+        "Cristal líquido en ajustes rápidos, notificaciones y volumen",
+        "Liquid glass on quick settings, notifications and volume",
+        conflicts = listOf("hyperos"), needsXposed = true),
+    Opt("hyperos", "sys", "Estilo HyperOS", "HyperOS style",
+        "Centro de control y ajustes al estilo HyperOS",
+        "HyperOS-style control center and settings",
+        conflicts = listOf("glass"), needsXposed = true),
+    Opt("glass_level", "sys", "Intensidad del cristal", "Glass intensity",
+        "Qué tan marcado se ve el efecto en el sistema",
+        "How strong the effect looks system-wide",
+        slider = true, min = 0f, max = 100f, def = 60f, needsXposed = true),
+    Opt("clock", "lock", "Reloj animado", "Animated clock",
+        "Dígitos que se transforman cada minuto (XMorph)",
+        "Digits that morph every minute (XMorph)",
+        conflicts = listOf("hyperclock"), needsXposed = true),
+    Opt("hyperclock", "lock", "Reloj estilo HyperOS", "HyperOS-style clock",
+        "Composición y tipografía de HyperOS",
+        "HyperOS composition and typography",
+        conflicts = listOf("clock"), needsXposed = true),
+    Opt("lock_glass", "lock", "Notificaciones con cristal", "Glass notifications",
+        "Tarjetas de la pantalla de bloqueo con liquid glass",
+        "Lockscreen cards with liquid glass", needsXposed = true),
+    Opt("statusbar", "status", "Estilo personalizado", "Custom style",
+        "Iconos y espaciado propios", "Custom icons and spacing", needsXposed = true),
+    Opt("sb_center", "status", "Reloj centrado", "Centered clock",
+        "Mueve el reloj al centro", "Moves the clock to the center", needsXposed = true),
+    Opt("sb_battery", "status", "Porcentaje de batería", "Battery percentage",
+        "Muestra el porcentaje junto al icono", "Shows the percentage next to the icon", needsXposed = true),
+    Opt("icons", "icons", "Paquete de iconos", "Icon pack",
+        "Iconos del sistema y del launcher", "System and launcher icons", needsXposed = true),
+    Opt("icon_round", "icons", "Redondeo", "Roundness",
+        "Forma de los iconos, de cuadrado a círculo", "Icon shape from square to circle",
+        slider = true, min = 0f, max = 100f, def = 50f, needsXposed = true),
+    Opt("fonts", "fonts", "Fuente del sistema", "System font",
+        "Cambia la tipografía de todo el sistema", "Changes the typeface system-wide"),
+    Opt("font_scale", "fonts", "Tamaño del texto", "Text size",
+        "Escala del texto del sistema", "System text scale",
+        slider = true, min = 0.8f, max = 1.4f, def = 1f),
+    Opt("anim", "anim", "Animaciones propias", "Custom animations",
+        "Transiciones del sistema más fluidas", "Smoother system transitions"),
+    Opt("anim_speed", "anim", "Velocidad", "Speed",
+        "Multiplicador de velocidad de animación", "Animation speed multiplier",
+        slider = true, min = 0.25f, max = 2f, def = 1f),
+)
+
+val LOOKS = listOf(
+    Look("liquid", "Liquid", "Liquid", "Cristal en todo", "Glass everywhere",
+        listOf("glass", "clock", "lock_glass", "anim")),
+    Look("hyper", "HyperOS", "HyperOS", "Estilo Xiaomi", "Xiaomi style",
+        listOf("hyperos", "hyperclock", "statusbar", "anim")),
+    Look("minimal", "Minimal", "Minimal", "Limpio y rápido", "Clean and fast",
+        listOf("statusbar", "sb_center", "anim")),
+    Look("stock", "Original", "Stock", "Sin cambios", "No changes", emptyList()),
 )
 
 typealias G = (Dp) -> Modifier
@@ -122,23 +162,75 @@ class AppState(val prefs: SharedPreferences) {
     var lens by mutableStateOf(prefs.getFloat("lens", 16f))
     var tint by mutableStateOf(prefs.getFloat("tint", 0.5f))
     var haptics by mutableStateOf(prefs.getBoolean("haptics", true))
+    var animBg by mutableStateOf(prefs.getBoolean("animBg", true))
     var onboarded by mutableStateOf(prefs.getBoolean("onboarded", false))
     var root by mutableStateOf<Boolean?>(null)
     var lsposed by mutableStateOf<Boolean?>(null)
     var dialog by mutableStateOf<Dlg?>(null)
     var showLangs by mutableStateOf(false)
-    val mods = mutableStateMapOf<String, Boolean>().also { m ->
-        MODS.forEach { m[it.id] = prefs.getBoolean("mod_" + it.id, false) }
+    val opts = mutableStateMapOf<String, Boolean>().also { m ->
+        OPTS.filter { !it.slider }.forEach { m[it.id] = prefs.getBoolean("opt_" + it.id, false) }
+    }
+    val vals = mutableStateMapOf<String, Float>().also { m ->
+        OPTS.filter { it.slider }.forEach { m[it.id] = prefs.getFloat("val_" + it.id, it.def) }
     }
     val lang: Lang get() = LANGS[langIdx]
     fun tr(es: String, en: String) = if (lang.code == "es") es else en
+    fun on(id: String) = opts[id] == true
     fun save() {
         val e = prefs.edit()
             .putInt("lang", langIdx).putInt("theme", theme)
             .putFloat("blur", blur).putFloat("lens", lens).putFloat("tint", tint)
-            .putBoolean("haptics", haptics).putBoolean("onboarded", onboarded)
-        mods.forEach { (k, v) -> e.putBoolean("mod_$k", v) }
+            .putBoolean("haptics", haptics).putBoolean("animBg", animBg).putBoolean("onboarded", onboarded)
+        opts.forEach { (k, v) -> e.putBoolean("opt_$k", v) }
+        vals.forEach { (k, v) -> e.putFloat("val_$k", v) }
         e.apply()
+    }
+}
+
+fun AppState.tryToggle(o: Opt, want: Boolean): Boolean {
+    if (!want) { opts[o.id] = false; save(); return true }
+    val other = OPTS.firstOrNull { it.id in o.conflicts && opts[it.id] == true }
+    if (o.needsRoot && root != true) {
+        dialog = Dlg(tr("«${o.es}» necesita acceso root. Concédelo en Permisos.", "\"${o.en}\" needs root access. Grant it in Permissions."))
+        return false
+    }
+    if (other != null) {
+        dialog = Dlg(
+            tr(
+                "Para activar «${o.es}» primero desactiva «${other.es}». No pueden estar activados a la vez.",
+                "To enable \"${o.en}\" first turn off \"${other.en}\". They can't be on at the same time."
+            )
+        )
+        return false
+    }
+    opts[o.id] = true; save(); return true
+}
+
+fun AppState.applyLook(l: Look) {
+    if (root != true && l.on.isNotEmpty()) {
+        dialog = Dlg(tr("Necesitas acceso root para aplicar este look.", "You need root access to apply this look."))
+        return
+    }
+    OPTS.filter { !it.slider }.forEach { opts[it.id] = it.id in l.on }
+    save()
+}
+
+fun AppState.lookActive(l: Look): Boolean =
+    OPTS.filter { !it.slider }.all { (opts[it.id] == true) == (it.id in l.on) }
+
+fun AppState.missing(o: Opt): List<String> = buildList {
+    if (o.needsRoot && root != true) add(tr("Falta root", "Root missing"))
+    if (o.needsXposed && lsposed != true) add(tr("LSPosed no detectado", "LSPosed not detected"))
+}
+
+fun AppState.greeting(): String {
+    val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    return when {
+        h < 6 -> tr("Buenas noches", "Good night")
+        h < 12 -> tr("Buenos días", "Good morning")
+        h < 19 -> tr("Buenas tardes", "Good afternoon")
+        else -> tr("Buenas noches", "Good evening")
     }
 }
 

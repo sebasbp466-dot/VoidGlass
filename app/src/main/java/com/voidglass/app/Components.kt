@@ -140,7 +140,7 @@ fun GTabs(items: List<String>, selected: Int, onSelect: (Int) -> Unit) {
                     interactionSource = remember { MutableInteractionSource() }, indication = null
                 ) { cb.value(i) },
                 contentAlignment = Alignment.Center
-            ) { Tx(s, 13, FontWeight.Medium, sp = 0.5f) }
+            ) { Tx(s, 12, FontWeight.Medium) }
         }
     }
 }
