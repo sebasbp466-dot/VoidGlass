@@ -4,10 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -19,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,34 +25,34 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import kotlin.math.roundToInt
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.catalog.components.LiquidBottomTabs
+import com.kyant.backdrop.catalog.components.LiquidButton
+import com.kyant.backdrop.catalog.components.LiquidSlider
+import com.kyant.backdrop.catalog.components.LiquidToggle
+
+val LocalBackdrop = staticCompositionLocalOf<Backdrop> { error("no backdrop") }
 
 @Composable
 fun Pill(text: String, modifier: Modifier = Modifier, primary: Boolean = false, onClick: () -> Unit) {
-    val glass = LocalGlass.current
     val cs = MaterialTheme.colorScheme
-    Box(
-        modifier.height(54.dp).bounceClick(onClick).then(glass(27.dp)).padding(horizontal = 28.dp),
-        contentAlignment = Alignment.Center
+    LiquidButton(
+        onClick = onClick,
+        backdrop = LocalBackdrop.current,
+        modifier = modifier,
+        tint = if (primary) cs.primary else Color.Unspecified
     ) {
-        Tx(text, 16, FontWeight.Normal, sp = 0.5f, color = if (primary) cs.primary else cs.onSurface)
+        Tx(text, 16, FontWeight.Medium, sp = 0.5f, color = if (primary) Color.White else cs.onSurface)
     }
 }
 
@@ -78,83 +74,27 @@ fun Badge(text: String, color: Color, onClick: (() -> Unit)? = null) {
 
 @Composable
 fun GSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    val lb = rememberLayerBackdrop()
-    val pos by animateFloatAsState(if (on) 1f else 0f, spring(0.6f, 450f), label = "sw")
-    val src = remember { MutableInteractionSource() }
-    val pressed by src.collectIsPressedAsState()
-    val sc by animateFloatAsState(if (pressed) 1.22f else 1f, spring(0.5f, 500f), label = "swsc")
-    val track = lerp(cs.onSurface.copy(alpha = 0.18f), cs.primary, pos)
-    Box(
-        Modifier.width(60.dp).height(34.dp)
-            .clickable(interactionSource = src, indication = null) { onChange(!on) }
-    ) {
-        Box(Modifier.fillMaxSize().layerBackdrop(lb).background(track, CircleShape))
-        Box(
-            Modifier.offset(x = (3 + 26 * pos).dp, y = 3.dp).size(28.dp)
-                .graphicsLayer { scaleX = sc; scaleY = sc }
-                .drawBackdrop(
-                    backdrop = lb,
-                    shape = { CircleShape },
-                    effects = {
-                        blur(1.dp.toPx())
-                        lens(5.dp.toPx(), 9.dp.toPx())
-                    },
-                    onDrawSurface = { drawRect(Color.White.copy(alpha = 0.95f)) }
-                )
-        )
-    }
+    val cur = rememberUpdatedState(on)
+    val cb = rememberUpdatedState(onChange)
+    LiquidToggle(
+        selected = { cur.value },
+        onSelect = { cb.value(it) },
+        backdrop = LocalBackdrop.current
+    )
 }
 
 @Composable
 fun GSlider(value: Float, max: Float, onChange: (Float) -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    val lb = rememberLayerBackdrop()
-    var dragging by remember { mutableStateOf(false) }
-    val sc by animateFloatAsState(if (dragging) 1.25f else 1f, spring(0.5f, 500f), label = "sl")
-    val thumbPx = with(LocalDensity.current) { 40.dp.toPx() }
-    BoxWithConstraints(Modifier.fillMaxWidth().height(44.dp)) {
-        val wPx = constraints.maxWidth.toFloat()
-        val f = (value / max).coerceIn(0f, 1f)
-        fun setFrom(x: Float) {
-            onChange(((x - thumbPx / 2) / (wPx - thumbPx)).coerceIn(0f, 1f) * max)
-        }
-        Box(
-            Modifier.fillMaxSize()
-                .pointerInput(wPx, max) {
-                    detectTapGestures(onPress = { o ->
-                        dragging = true; setFrom(o.x); tryAwaitRelease(); dragging = false
-                    })
-                }
-                .pointerInput(wPx, max) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { dragging = true },
-                        onDragEnd = { dragging = false },
-                        onDragCancel = { dragging = false }
-                    ) { change, _ -> change.consume(); setFrom(change.position.x) }
-                }
-        ) {
-            Box(Modifier.fillMaxWidth().height(8.dp).align(Alignment.Center).layerBackdrop(lb)) {
-                Box(Modifier.fillMaxSize().background(cs.onSurface.copy(alpha = 0.14f), CircleShape))
-                Box(Modifier.fillMaxHeight().fillMaxWidth(f).background(cs.primary, CircleShape))
-            }
-            Box(
-                Modifier.align(Alignment.CenterStart)
-                    .offset { IntOffset((f * (wPx - thumbPx)).roundToInt(), 0) }
-                    .size(width = 40.dp, height = 26.dp)
-                    .graphicsLayer { scaleX = sc; scaleY = sc }
-                    .drawBackdrop(
-                        backdrop = lb,
-                        shape = { CircleShape },
-                        effects = {
-                            blur(0.5f.dp.toPx())
-                            lens(6.dp.toPx(), 12.dp.toPx())
-                        },
-                        onDrawSurface = { drawRect(Color.White.copy(alpha = 0.92f)) }
-                    )
-            )
-        }
-    }
+    val cur = rememberUpdatedState(value)
+    val cb = rememberUpdatedState(onChange)
+    LiquidSlider(
+        value = { cur.value },
+        onValueChange = { cb.value(it) },
+        valueRange = 0f..max,
+        visibilityThreshold = max / 1000f,
+        backdrop = LocalBackdrop.current,
+        modifier = Modifier.padding(vertical = 10.dp)
+    )
 }
 
 @Composable
@@ -185,28 +125,22 @@ fun GSegmented(items: List<String>, selected: Int, onSelect: (Int) -> Unit) {
 
 @Composable
 fun GTabs(items: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    val glass = LocalGlass.current
-    val cs = MaterialTheme.colorScheme
-    val idx by animateFloatAsState(selected.toFloat(), spring(0.65f, 350f), label = "tab")
-    BoxWithConstraints(
-        Modifier.padding(horizontal = 20.dp, vertical = 10.dp).fillMaxWidth().height(64.dp).then(glass(32.dp))
+    val cur = rememberUpdatedState(selected)
+    val cb = rememberUpdatedState(onSelect)
+    LiquidBottomTabs(
+        selectedTabIndex = { cur.value },
+        onTabSelected = { cb.value(it) },
+        backdrop = LocalBackdrop.current,
+        tabsCount = items.size,
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
     ) {
-        val w = maxWidth / items.size
-        Box(
-            Modifier.offset(x = w * idx).width(w).fillMaxHeight().padding(5.dp)
-                .clip(CircleShape).background(cs.primary.copy(alpha = 0.18f))
-        )
-        Row(Modifier.matchParentSize()) {
-            items.forEachIndexed { i, s ->
-                Box(
-                    Modifier.weight(1f).fillMaxHeight().clickable(
-                        interactionSource = remember { MutableInteractionSource() }, indication = null
-                    ) { onSelect(i) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Tx(s, 13, if (i == selected) FontWeight.Medium else FontWeight.Light, a = if (i == selected) 1f else 0.6f, sp = 0.5f)
-                }
-            }
+        items.forEachIndexed { i, s ->
+            Box(
+                Modifier.weight(1f).fillMaxHeight().clickable(
+                    interactionSource = remember { MutableInteractionSource() }, indication = null
+                ) { cb.value(i) },
+                contentAlignment = Alignment.Center
+            ) { Tx(s, 13, FontWeight.Medium, sp = 0.5f) }
         }
     }
 }

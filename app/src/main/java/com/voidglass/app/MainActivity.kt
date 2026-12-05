@@ -58,18 +58,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
 
 class MainActivity : ComponentActivity() {
     private val tick = mutableIntStateOf(0)
@@ -159,39 +155,48 @@ fun AppRoot(tick: Int) {
     }
 
     val t = rememberInfiniteTransition(label = "bg")
-    val d by t.animateFloat(0f, 1f, infiniteRepeatable(tween(14000, easing = LinearEasing), RepeatMode.Reverse), label = "d")
-    val tint = tintFor(dark, app.tint)
-    val glass: G = { r: Dp ->
-        Modifier.drawBackdrop(
-            backdrop = backdrop,
-            shape = { RoundedCornerShape(r) },
-            effects = {
-                vibrancy()
-                blur(app.blur.coerceAtLeast(0.5f).dp.toPx())
-                lens(app.lens.coerceAtLeast(1f).dp.toPx(), (app.lens * 2f).coerceAtLeast(2f).dp.toPx())
-            },
-            onDrawSurface = { drawRect(tint) }
-        )
-    }
-    val glowA = if (dark) 0.35f else 0.30f
+    val d = t.animateFloat(0f, 1f, infiniteRepeatable(tween(16000, easing = LinearEasing), RepeatMode.Reverse), label = "d")
+    val glass = rememberKyantGlass(backdrop)
 
     Box(Modifier.fillMaxSize().background(cs.background)) {
         Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
             Box(
-                Modifier.offset(x = (-90 + 80 * d).dp, y = (40 + 50 * d).dp).size(380.dp)
-                    .background(Brush.radialGradient(listOf(cs.primary.copy(alpha = glowA), Color.Transparent)), CircleShape)
+                Modifier.fillMaxSize().background(
+                    Brush.linearGradient(
+                        listOf(
+                            cs.primaryContainer.copy(alpha = if (dark) 0.40f else 0.70f),
+                            Color.Transparent,
+                            cs.tertiaryContainer.copy(alpha = if (dark) 0.40f else 0.70f)
+                        )
+                    )
+                )
             )
             Box(
-                Modifier.align(Alignment.BottomEnd).offset(x = (80 - 60 * d).dp, y = (70 - 50 * d).dp).size(400.dp)
-                    .background(Brush.radialGradient(listOf(cs.tertiary.copy(alpha = glowA), Color.Transparent)), CircleShape)
+                Modifier.align(Alignment.TopStart).offset(x = 24.dp, y = 110.dp).size(170.dp)
+                    .graphicsLayer { translationX = d.value * 150.dp.toPx(); translationY = d.value * 70.dp.toPx() }
+                    .background(cs.primary.copy(alpha = 0.85f), CircleShape)
             )
             Box(
-                Modifier.align(Alignment.CenterStart).offset(x = (-120 + 60 * d).dp, y = (100 - 80 * d).dp).size(300.dp)
-                    .background(Brush.radialGradient(listOf(cs.secondary.copy(alpha = glowA * 0.8f), Color.Transparent)), CircleShape)
+                Modifier.align(Alignment.CenterEnd).offset(x = 40.dp, y = 60.dp).size(width = 210.dp, height = 130.dp)
+                    .graphicsLayer {
+                        translationX = -d.value * 120.dp.toPx(); translationY = -d.value * 80.dp.toPx()
+                        rotationZ = -18f + 36f * d.value
+                    }
+                    .background(cs.tertiary.copy(alpha = 0.8f), RoundedCornerShape(44.dp))
+            )
+            Box(
+                Modifier.align(Alignment.BottomStart).offset(x = 60.dp, y = (-90).dp).size(130.dp)
+                    .graphicsLayer { translationX = d.value * 170.dp.toPx(); translationY = -d.value * 90.dp.toPx() }
+                    .background(cs.secondary.copy(alpha = 0.8f), CircleShape)
+            )
+            Box(
+                Modifier.align(Alignment.TopEnd).offset(x = (-30).dp, y = 40.dp).size(90.dp)
+                    .graphicsLayer { translationY = d.value * 220.dp.toPx() }
+                    .background(cs.inversePrimary.copy(alpha = 0.7f), CircleShape)
             )
         }
 
-        CompositionLocalProvider(LocalGlass provides glass) {
+        CompositionLocalProvider(LocalGlass provides glass, LocalBackdrop provides backdrop) {
             Box(Modifier.fillMaxSize().systemBarsPadding()) {
                 AnimatedContent(
                     targetState = screen,
