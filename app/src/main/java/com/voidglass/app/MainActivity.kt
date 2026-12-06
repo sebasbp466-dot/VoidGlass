@@ -59,6 +59,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private val tick = mutableIntStateOf(0)
@@ -98,10 +100,7 @@ fun VoidApp(app: AppState, tick: Int) {
 }
 
 @Composable
-fun HomeShell(
-    tick: Int, tab: Int, onTab: (Int) -> Unit, onPerms: () -> Unit,
-    onCredits: () -> Unit, onReplay: () -> Unit, onOpenCat: (String) -> Unit
-) {
+fun HomeShell(tick: Int, tab: Int, onTab: (Int) -> Unit, onPerms: () -> Unit, onOpenCat: (String) -> Unit, onNav: (String) -> Unit) {
     val app = LocalApp.current
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
@@ -117,15 +116,11 @@ fun HomeShell(
                 when (t) {
                     0 -> HomeTab(tick, onPerms)
                     1 -> CustomizeTab(onOpenCat)
-                    2 -> AppearanceTab()
-                    else -> SettingsTab(tick, onPerms, onCredits, onReplay)
+                    else -> SettingsTab(tick, onNav)
                 }
             }
         }
-        GTabs(
-            listOf(app.tr("Inicio", "Home"), app.tr("Personalizar", "Customize"), app.tr("Apariencia", "Look"), app.tr("Ajustes", "Settings")),
-            tab, onTab
-        )
+        GTabs(listOf(app.tr("Inicio", "Home"), app.tr("Personalizar", "Customize"), app.tr("Ajustes", "Settings")), tab, onTab)
     }
 }
 
@@ -133,22 +128,27 @@ fun HomeShell(
 fun AppRoot(tick: Int) {
     val app = LocalApp.current
     val cs = MaterialTheme.colorScheme
+    val ctx = LocalContext.current
     val backdrop = rememberLayerBackdrop()
     var screen by remember { mutableStateOf(if (app.onboarded) "home" else "welcome") }
     var tab by remember { mutableStateOf(0) }
+    val subs = setOf("perms", "credits", "appearance", "backup", "about")
 
     LaunchedEffect(tick, screen) {
-        if (screen == "home" || screen == "perms" || screen == "perms_onb" || screen.startsWith("cat:")) {
+        if (screen != "welcome" && screen != "credits_onb") {
             app.root = checkRoot()
             app.lsposed = if (app.root == true) checkLsposed() else false
         }
     }
-    BackHandler(
-        enabled = app.showLangs || app.dialog != null || screen == "perms" || screen == "credits" || screen.startsWith("cat:")
-    ) {
+    LaunchedEffect(tick) {
+        val r = withContext(Dispatchers.Default) { findModules(ctx) }
+        app.glassPkg = r.first
+        app.xmorphPkg = r.second
+    }
+    BackHandler(enabled = app.showLangs || app.dialog != null || screen in subs || screen.startsWith("cat:")) {
         if (app.showLangs) app.showLangs = false
         else if (app.dialog != null) app.dialog = null
-        else screen = "home"
+        else screen = if (screen == "credits" || screen == "appearance" || screen == "backup" || screen == "about" || screen == "perms") "home" else "home"
     }
 
     val d: State<Float> = if (app.animBg) {
@@ -180,11 +180,17 @@ fun AppRoot(tick: Int) {
                         s == "credits_onb" -> Credits(true) { app.onboarded = true; app.save(); screen = "home" }
                         s == "perms" -> PermissionsScreen(tick, false) { screen = "home" }
                         s == "credits" -> Credits(false) { screen = "home" }
+                        s == "appearance" -> AppearanceScreen { screen = "home" }
+                        s == "backup" -> BackupScreen { screen = "home" }
+                        s == "about" -> AboutScreen({ screen = "home" }) { screen = "credits" }
                         s.startsWith("cat:") -> CategoryScreen(s.removePrefix("cat:")) { screen = "home" }
                         else -> HomeShell(
-                            tick, tab, { tab = it }, { screen = "perms" }, { screen = "credits" },
-                            { app.onboarded = false; app.save(); screen = "welcome" },
-                            { screen = "cat:$it" }
+                            tick, tab, { tab = it }, { screen = "perms" },
+                            { screen = "cat:$it" },
+                            { route ->
+                                if (route == "replay") { app.onboarded = false; app.save(); screen = "welcome" }
+                                else screen = route
+                            }
                         )
                     }
                 }

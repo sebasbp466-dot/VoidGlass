@@ -1,30 +1,17 @@
 package com.voidglass.app
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -84,6 +71,15 @@ fun CatIcon(id: String, modifier: Modifier = Modifier, color: Color = MaterialTh
         val sw = 1.8.dp.toPx()
         val st = Stroke(sw, cap = StrokeCap.Round)
         when (id) {
+            "glass" -> {
+                drawCircle(color, s * 0.28f, Offset(s * 0.38f, s * 0.42f), style = st)
+                drawCircle(color, s * 0.28f, Offset(s * 0.62f, s * 0.58f), style = st)
+            }
+            "clock" -> {
+                drawCircle(color, s * 0.4f, style = st)
+                drawLine(color, center, Offset(s * 0.5f, s * 0.24f), strokeWidth = sw, cap = StrokeCap.Round)
+                drawLine(color, center, Offset(s * 0.68f, s * 0.58f), strokeWidth = sw, cap = StrokeCap.Round)
+            }
             "sys" -> {
                 drawCircle(color, s * 0.38f, style = st)
                 drawCircle(color, s * 0.12f)
@@ -140,23 +136,6 @@ fun SectionLabel(text: String) {
 }
 
 @Composable
-fun StatChip(label: String, state: Boolean?, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
-    val glass = LocalGlass.current
-    val cs = MaterialTheme.colorScheme
-    val c = when (state) { true -> cs.primary; false -> cs.error; null -> cs.onSurface.copy(alpha = 0.4f) }
-    val m = if (onClick != null) modifier.bounceClick(onClick) else modifier
-    Row(
-        m.then(glass(22.dp)).padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
-    ) {
-        Box(Modifier.size(7.dp).background(c, CircleShape))
-        Spacer(Modifier.width(8.dp))
-        Tx(label, 12, FontWeight.Normal)
-    }
-}
-
-@Composable
 fun BackPill(onClick: () -> Unit) {
     LiquidButton(onClick = onClick, backdrop = LocalBackdrop.current) {
         Tx("‹", 28, FontWeight.Light)
@@ -175,53 +154,4 @@ fun GSliderRange(value: Float, min: Float, max: Float, onChange: (Float) -> Unit
         backdrop = LocalBackdrop.current,
         modifier = Modifier.padding(vertical = 10.dp)
     )
-}
-
-@Composable
-fun QuickTile(title: String, on: Boolean, sub: String, cat: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val glass = LocalGlass.current
-    val cs = MaterialTheme.colorScheme
-    val bg by animateColorAsState(if (on) cs.primary.copy(alpha = 0.22f) else Color.Transparent, label = "tile")
-    Column(
-        modifier.bounceClick(onClick).then(glass(28.dp)).background(bg, RoundedCornerShape(28.dp)).padding(18.dp)
-    ) {
-        CatIcon(cat, Modifier, if (on) cs.primary else cs.onSurface.copy(alpha = 0.8f))
-        Spacer(Modifier.height(20.dp))
-        Tx(title, 16, FontWeight.Normal)
-        Spacer(Modifier.height(2.dp))
-        Tx(sub, 12, a = 0.55f)
-    }
-}
-
-@Composable
-fun CatCard(c: Cat, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val app = LocalApp.current
-    val glass = LocalGlass.current
-    val cs = MaterialTheme.colorScheme
-    val n = OPTS.count { it.cat == c.id && !it.slider && app.on(it.id) }
-    Column(modifier.bounceClick(onClick).then(glass(28.dp)).heightIn(min = 150.dp).padding(20.dp)) {
-        CatIcon(c.id, Modifier, if (n > 0) cs.primary else cs.onSurface)
-        Spacer(Modifier.height(26.dp))
-        Tx(app.tr(c.es, c.en), 17, FontWeight.Normal)
-        Spacer(Modifier.height(4.dp))
-        Tx(if (n > 0) app.tr("$n activas", "$n on") else app.tr(c.dEs, c.dEn), 12, a = 0.55f)
-    }
-}
-
-@Composable
-fun LookCard(l: Look, active: Boolean, brush: Brush, onClick: () -> Unit) {
-    val app = LocalApp.current
-    val glass = LocalGlass.current
-    Column(Modifier.width(156.dp).bounceClick(onClick).then(glass(28.dp)).padding(10.dp)) {
-        Box(Modifier.fillMaxWidth().height(100.dp).clip(RoundedCornerShape(20.dp)).background(brush)) {
-            Box(
-                Modifier.align(Alignment.Center).size(width = 64.dp, height = 24.dp)
-                    .clip(CircleShape).background(Color.White.copy(alpha = 0.35f))
-            )
-            if (active) Tx("✓", 18, FontWeight.Medium, modifier = Modifier.align(Alignment.TopEnd).padding(10.dp), color = Color.White)
-        }
-        Spacer(Modifier.height(10.dp))
-        Tx(app.tr(l.es, l.en), 15, FontWeight.Normal, modifier = Modifier.padding(horizontal = 6.dp))
-        Tx(app.tr(l.dEs, l.dEn), 11, a = 0.55f, modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 4.dp))
-    }
 }
